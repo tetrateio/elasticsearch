@@ -180,6 +180,15 @@ RUN <%= retry.loop(
 
 <% } %>
 
+<% if (docker_base == "default") { %>
+# cves: Ubuntu packages this image must carry; fails the build if the archive lags.
+# CVE-2026-131918, CVE-2026-137717, CVE-2026-138338, CVE-2026-144713, CVE-2026-144714, CVE-2026-144716 (krb5)
+RUN for req in libgssapi-krb5-2=1.20.1-6ubuntu2.13 libk5crypto3=1.20.1-6ubuntu2.13 libkrb5-3=1.20.1-6ubuntu2.13 libkrb5support0=1.20.1-6ubuntu2.13 ; do \\
+      pkg=\${req%%=*} ; min=\${req#*=} ; \\
+      have=\$(dpkg-query -W -f='\${Version}' "\$pkg") || exit 1 ; \\
+      dpkg --compare-versions "\$have" ge "\$min" || { echo >&2 "\$pkg \$have < \$min (CVE fix missing)" ; exit 1 ; } ; \\
+    done
+<% } %>
 
 <% if (docker_base == "default") { %>
 RUN groupadd -g 1000 elasticsearch && \\
